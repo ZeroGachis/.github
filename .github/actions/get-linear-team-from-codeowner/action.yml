@@ -30,7 +30,7 @@ runs:
           '@zerogachis/dataengineers': 'Data Engineering',
           '@zerogachis/datascientists': 'Data Engineering',
           '@zerogachis/devops': 'Platform',
-          '@zerogachis/fos_squad': 'FOS App',
+          '@zerogachis/fos_squad': 'Smart Order & Tasking',
           '@zerogachis/fwms_squad': 'FWMS',
           '@zerogachis/platform_squad': 'Platform',
           '@zerogachis/qa_squad': 'QA',
