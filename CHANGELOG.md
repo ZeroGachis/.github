@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [7.10.3](https://github.com/ZeroGachis/.github/compare/v7.10.2...v7.10.3) (2026-12-08)
+
+
+### Bug Fixes
+
+* Fix linear team name for smart order & smart tasking ([f8d0da6](https://github.com/ZeroGachis/.github/commit/f8d0da6252c2d18f8c4d719d9deeebb2e6824915))
+* run security scan workflows on Node 24 instead of Node 20 ([6ac7946](https://github.com/ZeroGachis/.github/commit/6ac79464bd8a94c7efa8c2c12410205a57c8776f))
+
 ## [7.10.2](https://github.com/ZeroGachis/.github/compare/v7.10.1...v7.10.2) (2026-11-24)
 
 
