@@ -1,0 +1,38 @@
+name: Upsert PR comment
+description: |
+  Create or update a pull request comment identified by a tag.
+  The hidden marker matches the one written by thollander/actions-comment-pull-request,
+  so comments created by that action are updated in place.
+
+inputs:
+  message:
+    description: Body of the comment
+    required: true
+  comment-tag:
+    description: Tag identifying the comment to update
+    required: true
+
+runs:
+  using: "composite"
+  steps:
+    - uses: actions/github-script@v9
+      env:
+        MESSAGE: ${{ inputs.message }}
+        COMMENT_TAG: ${{ inputs.comment-tag }}
+      with:
+        script: |
+          const marker = `<!-- thollander/actions-comment-pull-request "${process.env.COMMENT_TAG}" -->`;
+          const body = `${process.env.MESSAGE}\n${marker}`;
+          const issue_number = context.payload.pull_request.number;
+
+          const comments = await github.paginate(github.rest.issues.listComments, {
+            ...context.repo,
+            issue_number,
+          });
+          const existing = comments.find((comment) => comment.body?.includes(marker));
+
+          if (existing) {
+            await github.rest.issues.updateComment({ ...context.repo, comment_id: existing.id, body });
+          } else {
+            await github.rest.issues.createComment({ ...context.repo, issue_number, body });
+          }

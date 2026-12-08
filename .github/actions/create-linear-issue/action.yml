@@ -17,6 +17,11 @@ inputs:
 runs:
   using: "composite"
   steps:
+    - name: Setup Node.js
+      uses: actions/setup-node@v6
+      with:
+        node-version: 24
+
     - name: Get Linear team ID
       id: get_linear_team_id
       shell: node {0}

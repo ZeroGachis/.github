@@ -13,6 +13,11 @@ outputs:
 runs:
   using: "composite"
   steps:
+    - name: Setup Node.js
+      uses: actions/setup-node@v6
+      with:
+        node-version: 24
+
     - name: Get the linear team of a code owner
       id: resolve_team
       shell: node {0}
