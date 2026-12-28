@@ -36,6 +36,7 @@ runs:
       with:
         sparse-checkout: .trivyignore
         sparse-checkout-cone-mode: false
+        path: current-repository
 
     - name: Generate GitHub App Token to access ZeroGachis/base-docker-images
       uses: actions/create-github-app-token@v3
@@ -85,7 +86,7 @@ runs:
       run: | # JS
         // Merge all .trivyignore files and do not fail if one does not exist
         import { existsSync,  readFileSync, appendFileSync } from 'fs';
-        const files = ['ZeroGachis/base-docker-images/.trivyignore', 'ZeroGachis/platform-core/.trivyignore', '.trivyignore'];
+        const files = ['ZeroGachis/base-docker-images/.trivyignore', 'ZeroGachis/platform-core/.trivyignore', 'current-repository/.trivyignore'];
         const content = files
           .filter(f => existsSync(f))
           .map(f => readFileSync(f, 'utf8'))
