@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [7.11.0](https://github.com/ZeroGachis/.github/compare/v7.10.3...v7.11.0) (2026-12-28)
+
+
+### Features
+
+* add an option to disable the cache of the poetry-install action ([9340d93](https://github.com/ZeroGachis/.github/commit/9340d93dc3cc6081f541d3ea2082654525b734a4))
+
 ## [7.10.3](https://github.com/ZeroGachis/.github/compare/v7.10.2...v7.10.3) (2026-12-08)
 
 
