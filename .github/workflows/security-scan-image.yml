@@ -105,6 +105,12 @@ jobs:
         run: |
           echo "value=$(docker inspect --format '{{ index .Config.Labels "org.opencontainers.image.base.name" }}' ${{ steps.image-ref.outputs.value }})" >> $GITHUB_OUTPUT
 
+      - name: Extract base image digest
+        if: inputs.ignore-vulnerabilities-from-base-image-layers
+        id: base-image-digest
+        run: |
+          echo "value=$(docker inspect --format '{{ index .Config.Labels "org.opencontainers.image.base.digest" }}' ${{ steps.image-ref.outputs.value }})" >> $GITHUB_OUTPUT
+
       - name: Configure AWS Credentials for Tools account
         if: inputs.ignore-vulnerabilities-from-base-image-layers && steps.base-image-name.outputs.value != ''
         uses: aws-actions/configure-aws-credentials@v6
@@ -121,7 +127,19 @@ jobs:
 
       - name: Pull base image from Tools' ECR
         if: inputs.ignore-vulnerabilities-from-base-image-layers && steps.base-image-name.outputs.value != ''
-        run: docker pull ${{ steps.base-image-ecr-url.outputs.url }}/${{ steps.base-image-name.outputs.value }}
+        id: base-image
+        env:
+          BASE_IMAGE: ${{ steps.base-image-ecr-url.outputs.url }}/${{ steps.base-image-name.outputs.value }}
+          BASE_IMAGE_DIGEST: ${{ steps.base-image-digest.outputs.value }}
+        run: |
+          if [ -n "$BASE_IMAGE_DIGEST" ] && docker pull "$BASE_IMAGE@$BASE_IMAGE_DIGEST"; then
+            echo "ref=$BASE_IMAGE@$BASE_IMAGE_DIGEST" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          echo "::warning::Could not use the base image digest (label: '${BASE_IMAGE_DIGEST:-none}'), falling back to $BASE_IMAGE:latest. Vulnerabilities from the base image may be reported: rebuild the image with an up-to-date build-image workflow to fix it."
+          docker pull "$BASE_IMAGE"
+          echo "ref=$BASE_IMAGE" >> "$GITHUB_OUTPUT"
 
       - name: Setup Node.js
         uses: actions/setup-node@v6
@@ -138,7 +156,7 @@ jobs:
         if: inputs.ignore-vulnerabilities-from-base-image-layers && steps.base-image-name.outputs.value != ''
         shell: node {0}
         env:
-          BASE_IMAGE: ${{ steps.base-image-ecr-url.outputs.url }}/${{ steps.base-image-name.outputs.value }}
+          BASE_IMAGE: ${{ steps.base-image.outputs.ref }}
         run: | # JS
           // Create base image layers ignore rules
           // Cf: https://trivy.dev/docs/latest/configuration/filtering/#by-rego

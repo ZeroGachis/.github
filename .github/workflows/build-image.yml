@@ -202,6 +202,67 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
 
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 26
+
+      - name: Resolve base image digest
+        id: base-image
+        shell: node {0}
+        env:
+          BASE_IMAGES_REGISTRY: 007065811408.dkr.ecr.eu-west-3.amazonaws.com
+          DOCKERFILE_CONTEXT: ${{ inputs.dockerfile_context }}
+          DOCKERFILE: ${{ inputs.dockerfile_context }}/${{ inputs.file }}
+          TARGET: ${{ inputs.image_target }}
+        run: | # JS
+          import { execFileSync } from 'child_process';
+          import { appendFileSync } from 'fs';
+
+          const { BASE_IMAGES_REGISTRY, DOCKERFILE_CONTEXT, DOCKERFILE, TARGET, GITHUB_OUTPUT } = process.env;
+
+          function docker(...args) {
+            return execFileSync('docker', args, { encoding: 'utf8' }).trim();
+          }
+
+          function getStages() {
+            const output = docker('buildx', 'build', '--call=targets,format=json', '--file', DOCKERFILE, DOCKERFILE_CONTEXT);
+            return JSON.parse(output).targets;
+          }
+
+          function findStage(stages, name) {
+            return stages.findLast(stage => stage.name?.toLowerCase() === name.toLowerCase());
+          }
+
+          function findBaseImage(stages, stage) {
+            const previousStages = stages.slice(0, stages.indexOf(stage));
+            const parentStage = findStage(previousStages, stage.base);
+            return parentStage ? findBaseImage(stages, parentStage) : stage.base;
+          }
+
+          function getDigest(image) {
+            return docker('buildx', 'imagetools', 'inspect', image, '--format', '{{.Manifest.Digest}}');
+          }
+
+          try {
+            const stages = getStages();
+            const builtStage = TARGET ? findStage(stages, TARGET) : stages.find(stage => stage.default);
+            if (!builtStage) {
+              throw new Error(`stage '${TARGET}' not found in ${DOCKERFILE}`);
+            }
+
+            const baseImage = findBaseImage(stages, builtStage);
+            if (baseImage.startsWith(`${BASE_IMAGES_REGISTRY}/`)) {
+              const digest = getDigest(baseImage);
+              appendFileSync(GITHUB_OUTPUT, `label=org.opencontainers.image.base.digest=${digest}\n`);
+              console.log(`Base image: ${baseImage} (${digest})`);
+            } else {
+              console.log(`${baseImage} is not one of our base images, skipping`);
+            }
+          } catch (error) {
+            console.log(`::warning::Could not record the base image digest: ${error.message.split('\n')[0]}`);
+          }
+
       - name: Lint Dockerfile - Hadolint
         if: inputs.linter_tool == 'hadolint'
         uses: reviewdog/action-hadolint@v1
@@ -218,7 +279,9 @@ jobs:
           context: ${{ inputs.dockerfile_context }}
           file: ${{ inputs.dockerfile_context }}/${{ inputs.file }}
           tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
+          labels: |
+            ${{ steps.meta.outputs.labels }}
+            ${{ steps.base-image.outputs.label }}
           cache-from: type=gha
           # A tag ref makes the GHA cache backend write to refs/heads/refs/tags/<tag>, which no run can read back
           cache-to: ${{ github.ref_type != 'tag' && 'type=gha,mode=max' || '' }}
