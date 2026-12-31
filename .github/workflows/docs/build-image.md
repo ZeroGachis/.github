@@ -63,6 +63,7 @@ jobs:
 - 🛡️ Security scanning with Anchore
 - 🏗️ Docker BuildX for efficient builds
 - 💾 GitHub Actions cache integration
+- 🏷️ Base image digest recorded in the `org.opencontainers.image.base.digest` label (Smartway base images only), used by `security-scan-image` to ignore the vulnerabilities of the base image
 
 ## Example Usage
 
